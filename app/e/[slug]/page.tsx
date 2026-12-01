@@ -14,7 +14,19 @@ import type { IconSvgElement } from "@hugeicons/react"
 
 import { EventActionBar, EventPlaceMap, EventTopBar } from "@/components/app/event-detail"
 import { Card, Fade, Icon, Tag, text } from "@/components/app/ui"
-import { getEvent, getEventAs, getOrganizer, getViewer, KIND_LABELS, query, type Attendee, type GriddEvent } from "@/lib/convex"
+import { EventRow } from "@/components/app/event-cards"
+import {
+  getEvent,
+  getEventAs,
+  getOrganizer,
+  getViewer,
+  KIND_LABELS,
+  listUpcomingEvents,
+  pastEventHasContent,
+  query,
+  type Attendee,
+  type GriddEvent,
+} from "@/lib/convex"
 import { DEFAULT_COVER, whenLabel } from "@/lib/event-format"
 import { requestTime } from "@/lib/event-time"
 import { aspectOf, clampAspect } from "@/lib/flyer-layout"
@@ -45,12 +57,16 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
   const event = await getEvent(slug)
   if (!event) return { title: "Evento no encontrado", robots: { index: false } }
 
-  const { day, hours } = when(event, Date.now())
-  const description = `${day} · ${hours} · ${event.placeName}`
+  const { day, hours, ended } = when(event, Date.now())
+  const about = event.description.trim().replace(/\s+/g, " ")
+  const summary = `${day} · ${hours} · ${event.placeName}`
+  const description = about ? `${summary}. ${about}`.slice(0, 160) : summary
   return {
     title: event.title,
     description,
     alternates: { canonical: `/e/${slug}` },
+    // Un evento que ya pasó sin descripción es una página casi vacía: no se indexa (y no va al sitemap).
+    robots: ended && !pastEventHasContent(event) ? { index: false, follow: true } : undefined,
     openGraph: {
       siteName: site.name.toUpperCase(),
       locale: site.locale.replace("-", "_"),
@@ -65,6 +81,8 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
 }
 
 const MAX_FACES = 5
+/** Cuántos próximos encuentros se sugieren al pie de la ficha. */
+const MORE_EVENTS = 4
 
 export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
   const { slug } = await params
@@ -84,7 +102,13 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
     : [false, false, null]
 
   // Sólo se linkea al perfil si existe: un organizador que dejó de serlo no tiene perfil público.
-  const hasProfile = event.organizer ? (await getOrganizer(event.organizer._id, token)) !== null : false
+  // "Próximos encuentros" abajo: links internos y algo para hacer cuando el evento ya pasó.
+  const [hasProfile, upcoming] = await Promise.all([
+    event.organizer ? getOrganizer(event.organizer._id, token).then((o) => o !== null) : false,
+    listUpcomingEvents(MORE_EVENTS + 1)
+      .then((r) => r.events.filter((e) => e._id !== event._id).slice(0, MORE_EVENTS))
+      .catch(() => [] as GriddEvent[]),
+  ])
 
   // Se renderiza en cada request: la hora del server es la del pedido.
   const now = requestTime()
@@ -167,7 +191,7 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
             <Icon icon={UserGroupIcon} className="size-4 text-muted-foreground" />
           )}
           <span className={cn(text.label, "text-muted-foreground")}>
-            {event.attendeeCount} van
+            {event.attendeeCount} {ended ? (event.attendeeCount === 1 ? "fue" : "fueron") : "van"}
             {!signedIn && event.attendeeCount > 0 ? " · Iniciá sesión para ver quiénes" : ""}
           </span>
           {signedIn && faces.length > 0 && <span className={cn(text.label, "text-brand-text")}>Ver todos</span>}
@@ -222,6 +246,20 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
               <span className={text.heading}>{organizerName}</span>
             </span>
           </div>
+        )}
+
+        {upcoming.length > 0 && (
+          <section aria-labelledby="mas-encuentros" className="mt-6 border-t border-border pt-4">
+            <h2 id="mas-encuentros" className={cn(text.heading, "mb-1")}>
+              {ended || cancelled ? "Próximos encuentros" : "Otros encuentros que se vienen"}
+            </h2>
+            {upcoming.map((other) => (
+              <EventRow key={other._id} event={other} now={now} />
+            ))}
+            <Link href="/eventos" className={cn(text.label, "mt-2 inline-block text-brand-text")}>
+              Ver todos los encuentros
+            </Link>
+          </section>
         )}
 
         {android && (

@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { TopBanner } from "@/components/ads"
 import { EventsList } from "@/components/app/events-list"
 import { ScreenHeader } from "@/components/app/ui"
+import { bannerFits } from "@/lib/ads"
 import { listUpcomingEvents } from "@/lib/convex"
 import { pageMetadata } from "@/lib/seo"
 
@@ -21,7 +22,7 @@ export default async function EventosPage() {
   const { events, now } = await listUpcomingEvents()
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBanner />
+      {bannerFits(events.length) && <TopBanner />}
       <ScreenHeader title="Próximos encuentros" fallback="/" />
       <EventsList events={events} now={now} />
     </div>

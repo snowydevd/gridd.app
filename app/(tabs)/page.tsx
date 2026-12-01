@@ -9,6 +9,7 @@ import { HomeFeed } from "@/components/app/home-feed"
 import { ProfilePill } from "@/components/app/home-header"
 import { buttonClass, EmptyState, SectionHeader } from "@/components/app/ui"
 import { Wordmark } from "@/components/brand/wordmark"
+import { bannerFits } from "@/lib/ads"
 import { getViewer, isPublisher, listUpcomingEvents, query, type Car, type GriddEvent } from "@/lib/convex"
 import { legalNav } from "@/lib/legal"
 import { pageToken } from "@/lib/session"
@@ -47,7 +48,7 @@ export default async function HomePage() {
 
   return (
     <>
-    <TopBanner />
+    {bannerFits(events.length) && <TopBanner />}
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-8">
       <h1 className="sr-only">Próximos encuentros fierreros en Uruguay</h1>
       <header className="mb-6 flex items-center justify-between">

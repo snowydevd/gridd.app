@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 
-import { listUpcomingEvents } from "@/lib/convex"
+import { listAllEvents, pastEventHasContent } from "@/lib/convex"
 import { site } from "@/lib/site"
 
 // Se arma en cada pedido: los eventos cambian todo el tiempo y el build no tiene que depender de Convex.
@@ -11,7 +11,7 @@ const MAX_EVENTS = 500
 
 /**
  * Sitemap (GRI-22): Inicio (los encuentros), la lista completa, la landing, las páginas legales y la
- * ficha de cada encuentro próximo (`/e/<slug>`), que es el contenido propio del sitio.
+ * ficha de cada encuentro (`/e/<slug>`), próximo o pasado con descripción: el contenido propio del sitio.
  */
 const staticRoutes = [
   { path: "/", changeFrequency: "daily", priority: 1 },
@@ -41,20 +41,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // Si Convex no responde, el sitemap sale igual con las páginas fijas.
-  const events = await listUpcomingEvents(MAX_EVENTS)
-    .then((r) => r.events)
-    .catch((error) => {
-      console.error("[sitemap] no se pudieron leer los eventos:", error)
-      return []
-    })
+  const events = await listAllEvents(MAX_EVENTS).catch((error) => {
+    console.error("[sitemap] no se pudieron leer los eventos:", error)
+    return []
+  })
+
+  // Los próximos van todos; los que ya pasaron, sólo si tienen descripción (los mismos que la ficha
+  // deja indexar, ver `pastEventHasContent`). Así el sitio acumula fichas en vez de perderlas.
+  const now = lastModified.getTime()
+  const listed = events.filter((event) => event.endsAt >= now || pastEventHasContent(event))
 
   return [
     ...pages,
-    ...events.map((event) => ({
-      url: `${site.url}/e/${event.slug}`,
-      lastModified: new Date(event.updatedAt ?? lastModified),
-      changeFrequency: "daily" as const,
-      priority: 0.7,
-    })),
+    ...listed.map((event) => {
+      const upcoming = event.endsAt >= now
+      return {
+        url: `${site.url}/e/${event.slug}`,
+        lastModified: new Date(event.updatedAt ?? event.endsAt),
+        changeFrequency: upcoming ? ("daily" as const) : ("monthly" as const),
+        priority: upcoming ? 0.7 : 0.5,
+      }
+    }),
   ]
 }

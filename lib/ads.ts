@@ -1,6 +1,6 @@
-// Anuncios de la web (AdSense), en los mismos lugares que la app (AdMob): el banner arriba de Inicio,
-// Mapa, Próximos encuentros y Guardados, y tarjetas in-feed en las grillas de flyers y en las listas.
-// Reglas de ubicación copiadas de mobile/src/lib/ads/placement.ts.
+// Anuncios de la web (AdSense): el banner arriba de Inicio, Próximos encuentros y Guardados (con 5+
+// eventos), y tarjetas in-feed en las grillas de flyers y en las listas. El Mapa va sin anuncios: es
+// una pantalla sin texto propio. Reglas de las tarjetas copiadas de mobile/src/lib/ads/placement.ts.
 
 /** ID de editor de AdSense; el mismo de AdMob (`app-ads.txt` y `ads.txt`). */
 export const ADSENSE_CLIENT = "ca-pub-7080266147615125"
@@ -32,6 +32,14 @@ export function adsConfigFromEnv(env: Record<string, string | undefined> = proce
     test: env.NODE_ENV !== "production",
   }
 }
+
+/**
+ * El banner de arriba va sólo en pantallas con contenido suficiente: AdSense rechaza sitios con
+ * anuncios en páginas casi vacías ("contenido de poco valor"). Mismo umbral que las tarjetas in-feed.
+ */
+export const MIN_EVENTS_FOR_BANNER = 5
+
+export const bannerFits = (eventCount: number) => eventCount >= MIN_EVENTS_FOR_BANNER
 
 // Ninguna con menos de 5 eventos, nunca primera, la primera después del 5.º y después una cada 6.
 const FIRST_AFTER = 4
