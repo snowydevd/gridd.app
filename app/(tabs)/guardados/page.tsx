@@ -5,7 +5,7 @@ import { Bookmark02Icon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { FeedAd, TopBanner } from "@/components/ads"
 import { EventRow } from "@/components/app/event-cards"
 import { buttonClass, EmptyState, text } from "@/components/app/ui"
-import { withAdSlots } from "@/lib/ads"
+import { bannerFits, withAdSlots } from "@/lib/ads"
 import { getViewer, isPublisher, query, type GriddEvent } from "@/lib/convex"
 import { requestTime } from "@/lib/event-time"
 import { pageToken } from "@/lib/session"
@@ -58,7 +58,7 @@ export default async function GuardadosPage({ searchParams }: PageProps<"/guarda
 
   return (
     <>
-    {withAds && <TopBanner />}
+    {withAds && bannerFits(sections.reduce((n, s) => n + s.events.length, 0)) && <TopBanner />}
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-8">
       <h1 className={cn(text.display, "mb-6")}>Guardados</h1>
 

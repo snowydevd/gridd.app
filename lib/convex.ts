@@ -159,6 +159,36 @@ export async function listUpcomingEvents(max = 100): Promise<{ events: GriddEven
   return { events, now }
 }
 
+/**
+ * Todos los eventos publicados, también los que ya pasaron (más viejos primero). Usa `events.listUpcoming`
+ * con `now: 0`: el índice arranca desde el principio y el filtro `endsAt >= 0` deja pasar todos. Así no
+ * hace falta otra función en Convex. Los cancelados y ocultos no vienen.
+ */
+export async function listAllEvents(max = 500): Promise<GriddEvent[]> {
+  const events: GriddEvent[] = []
+  let cursor: string | null = null
+  while (events.length < max) {
+    const result: Page<GriddEvent> = await query("events:listUpcoming", {
+      paginationOpts: { numItems: Math.min(100, max - events.length), cursor },
+      now: 0,
+    })
+    events.push(...result.page)
+    if (result.isDone) break
+    cursor = result.continueCursor
+  }
+  return events
+}
+
+/** Largo mínimo de la descripción para que la ficha de un evento que ya pasó se indexe. */
+const MIN_PAST_DESCRIPTION = 40
+
+/**
+ * Si la ficha de un evento que ya terminó tiene contenido propio como para indexarla. Sin descripción
+ * queda sólo título, lugar y hora: AdSense y Google lo ven como página vacía.
+ */
+export const pastEventHasContent = (event: Pick<GriddEvent, "description">) =>
+  event.description.trim().length >= MIN_PAST_DESCRIPTION
+
 const DAY = 24 * 60 * 60 * 1000
 
 /**
