@@ -18,7 +18,6 @@ import { EventRow } from "@/components/app/event-cards"
 import {
   getEvent,
   getEventAs,
-  getOrganizer,
   getViewer,
   KIND_LABELS,
   listUpcomingEvents,
@@ -101,14 +100,12 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
       ])
     : [false, false, null]
 
-  // Sólo se linkea al perfil si existe: un organizador que dejó de serlo no tiene perfil público.
+  // Todo usuario tiene perfil público: se linkea si el organizador sigue existiendo.
+  const hasProfile = !!event.organizer
   // "Próximos encuentros" abajo: links internos y algo para hacer cuando el evento ya pasó.
-  const [hasProfile, upcoming] = await Promise.all([
-    event.organizer ? getOrganizer(event.organizer._id, token).then((o) => o !== null) : false,
-    listUpcomingEvents(MORE_EVENTS + 1)
-      .then((r) => r.events.filter((e) => e._id !== event._id).slice(0, MORE_EVENTS))
-      .catch(() => [] as GriddEvent[]),
-  ])
+  const upcoming = await listUpcomingEvents(MORE_EVENTS + 1)
+    .then((r) => r.events.filter((e) => e._id !== event._id).slice(0, MORE_EVENTS))
+    .catch(() => [] as GriddEvent[])
 
   // Se renderiza en cada request: la hora del server es la del pedido.
   const now = requestTime()
@@ -227,7 +224,7 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
 
         {event.organizer && hasProfile ? (
           <Link
-            href={`/organizador/${event.organizer._id}`}
+            href={`/u/${event.organizer._id}`}
             aria-label={`Ver perfil de ${organizerName}`}
             className="mt-3 flex items-center gap-3 border-t border-border pt-4 outline-none active:opacity-70 focus-visible:underline"
           >

@@ -10,22 +10,22 @@ import { toggleFollow } from "@/lib/actions"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
-/** "Seguir" / "Siguiendo", al instante (como el optimistic update de la app). */
-export function OrganizerActions({ id, following, signedIn }: { id: string; following: boolean; signedIn: boolean }) {
+/** "Seguir" / "Siguiendo", al instante (como el optimistic update de la app). `path` es la URL del perfil. */
+export function FollowButton({ id, path, following, signedIn }: { id: string; path: string; following: boolean; signedIn: boolean }) {
   const router = useRouter()
   const [value, setValue] = useState(following)
   const [error, setError] = useState<string | null>(null)
   const [, startTransition] = useTransition()
 
   const follow = () => {
-    if (!signedIn) return router.push(`/ingresar?next=${encodeURIComponent(`/organizador/${id}`)}`)
+    if (!signedIn) return router.push(`/ingresar?next=${encodeURIComponent(path)}`)
     setError(null)
     setValue(!value)
     startTransition(async () => {
       const result = await toggleFollow({ organizerId: id })
       if (result.ok) return
       setValue(value)
-      if (result.reason === "auth") router.push(`/ingresar?next=${encodeURIComponent(`/organizador/${id}`)}`)
+      if (result.reason === "auth") router.push(`/ingresar?next=${encodeURIComponent(path)}`)
       else setError(result.message)
     })
   }
@@ -45,17 +45,26 @@ export function OrganizerActions({ id, following, signedIn }: { id: string; foll
   )
 }
 
-/** "Más opciones": compartir el perfil y reportar al usuario. */
-export function OrganizerMore({ id, name, upcoming, isMe, signedIn }: { id: string; name: string; upcoming: number; isMe: boolean; signedIn: boolean }) {
+/** "Más opciones": compartir el perfil (con su link gridd.app/u/…) y reportar al usuario. */
+export function ProfileMore({
+  id,
+  path,
+  name,
+  message,
+  isMe,
+  signedIn,
+}: {
+  id: string
+  path: string
+  name: string
+  message: string
+  isMe: boolean
+  signedIn: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  const path = `/organizador/${id}`
 
   const share = async () => {
-    const message =
-      upcoming > 0
-        ? `Mirá los encuentros de ${name} en Gridd: tiene ${upcoming === 1 ? "1 próximo" : `${upcoming} próximos`}.`
-        : `Seguí a ${name} en Gridd para enterarte de sus próximos encuentros.`
     const url = `${site.url}${path}`
     try {
       if (navigator.share) await navigator.share({ title: name, text: message, url })
