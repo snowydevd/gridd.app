@@ -4,7 +4,7 @@ import { Bookmark02Icon, Calendar03Icon } from "@hugeicons/core-free-icons"
 
 import { FeedAd, TopBanner } from "@/components/ads"
 import { EventRow } from "@/components/app/event-cards"
-import { buttonClass, EmptyState, text } from "@/components/app/ui"
+import { buttonClass, EmptyState, ScreenHeader, text } from "@/components/app/ui"
 import { bannerFits, withAdSlots } from "@/lib/ads"
 import { getViewer, isPublisher, query, type GriddEvent } from "@/lib/convex"
 import { requestTime } from "@/lib/event-time"
@@ -25,7 +25,7 @@ function splitByDate(list: GriddEvent[], now: number): Section[] {
 }
 
 /**
- * La pestaña Guardados (mobile/src/app/(tabs)/saved.tsx). Un organizador tiene además "Mis eventos",
+ * Guardados (mobile/src/app/saved.tsx): se abre con el marcador de tu perfil, con "Volver". Un organizador tiene además "Mis eventos",
  * con los suyos y los cancelados aparte. El segmento va en la URL (`?ver=mios`).
  */
 export default async function GuardadosPage({ searchParams }: PageProps<"/guardados">) {
@@ -57,10 +57,10 @@ export default async function GuardadosPage({ searchParams }: PageProps<"/guarda
     : sections.map((s) => s.events.map((event) => ({ kind: "event" as const, event })))
 
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
+    <ScreenHeader title="Guardados" fallback="/perfil" />
     {withAds && bannerFits(sections.reduce((n, s) => n + s.events.length, 0)) && <TopBanner />}
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-8">
-      <h1 className={cn(text.display, "mb-6")}>Guardados</h1>
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
 
       {publisher && (
         <nav aria-label="Ver" className="flex rounded-full border border-border bg-card p-1">
@@ -115,7 +115,7 @@ export default async function GuardadosPage({ searchParams }: PageProps<"/guarda
         )
       )}
     </main>
-    </>
+    </div>
   )
 }
 

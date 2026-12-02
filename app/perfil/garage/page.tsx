@@ -24,7 +24,7 @@ export default async function GaragePage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <ScreenHeader title="Mi garage" fallback="/perfil" />
+      <ScreenHeader title="Mi garage" fallback="/ajustes" />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
         {cars.length === 0 ? (
           <EmptyState

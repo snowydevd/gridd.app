@@ -4,13 +4,14 @@ import { Calendar03Icon } from "@hugeicons/core-free-icons"
 
 import { TopBanner } from "@/components/ads"
 import { AccountCards } from "@/components/app/account-cards"
+import { FeedPreview } from "@/components/app/feed-preview"
 import { InfiniteFlyerGrid } from "@/components/app/flyers"
 import { HomeFeed } from "@/components/app/home-feed"
 import { ProfilePill } from "@/components/app/home-header"
 import { buttonClass, EmptyState, SectionHeader } from "@/components/app/ui"
 import { Wordmark } from "@/components/brand/wordmark"
 import { bannerFits } from "@/lib/ads"
-import { getViewer, isPublisher, listUpcomingEvents, query, type Car, type GriddEvent } from "@/lib/convex"
+import { getLatestPhotos, getViewer, isPublisher, listUpcomingEvents, query, type Car, type GriddEvent } from "@/lib/convex"
 import { legalNav } from "@/lib/legal"
 import { pageToken } from "@/lib/session"
 import { site } from "@/lib/site"
@@ -36,7 +37,11 @@ const HOME_EVENTS = 100
 
 export default async function HomePage() {
   const token = await pageToken("/")
-  const [{ events, now }, viewer] = await Promise.all([listUpcomingEvents(HOME_EVENTS), getViewer(token)])
+  const [{ events, now }, viewer, latestPhotos] = await Promise.all([
+    listUpcomingEvents(HOME_EVENTS),
+    getViewer(token),
+    getLatestPhotos(token),
+  ])
   const signedIn = !!token && !!viewer
   const [attending, cars] = signedIn
     ? await Promise.all([
@@ -80,6 +85,7 @@ export default async function HomePage() {
           going={going}
           now={now}
           interests={viewer?.interests ?? []}
+          photos={latestPhotos[0] && <FeedPreview photo={latestPhotos[0]} signedIn={signedIn} />}
         />
       )}
 

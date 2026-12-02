@@ -14,7 +14,7 @@ export default async function InteresesPage() {
   if (!token || !viewer) redirect(loginUrl("/perfil/intereses"))
   return (
     <div className="flex min-h-dvh flex-col">
-      <ScreenHeader title="Tus intereses" fallback="/perfil" />
+      <ScreenHeader title="Tus intereses" fallback="/ajustes" />
       <InterestsForm initial={viewer.interests} />
     </div>
   )

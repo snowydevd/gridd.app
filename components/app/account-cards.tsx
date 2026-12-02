@@ -37,7 +37,7 @@ export function AccountCards({
   }
 
   const steps: Step[] = [
-    { key: "photo", art: "/account/photo.svg", title: "Foto de perfil", text: "Que te reconozcan en los meets", action: "Subir", href: "/perfil", done: viewer.hasImage },
+    { key: "photo", art: "/account/photo.svg", title: "Foto de perfil", text: "Que te reconozcan en los meets", action: "Subir", href: "/ajustes", done: viewer.hasImage },
     { key: "interests", art: "/account/interests.svg", title: "Tus intereses", text: "Te mostramos primero lo que te gusta", action: "Elegir", href: "/perfil/intereses", done: viewer.interests > 0 },
     { key: "car", art: "/account/car.svg", artClass: "-right-10 -bottom-1.5 h-[99px]", title: "Tu primer auto", text: "Armá tu garage", action: "Agregar", href: "/perfil/garage/nuevo", done: hasCar },
     { key: "meet", art: "/account/meet.svg", title: "Tu primer meet", text: "Anotate a un encuentro", action: "Ver meets", href: "/eventos", done: hasJoinedAny },

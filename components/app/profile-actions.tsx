@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { Add01Icon, MoreHorizontalIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Flag02Icon, MoreHorizontalIcon, Share08Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
 import { ActionSheet, type SheetAction } from "@/components/app/dialog"
 import { buttonClass, Icon, iconButtonClass, text } from "@/components/app/ui"
@@ -26,6 +26,8 @@ export function FollowButton({ id, path, following, signedIn }: { id: string; pa
       if (result.ok) return
       setValue(value)
       if (result.reason === "auth") router.push(`/ingresar?next=${encodeURIComponent(path)}`)
+      // Seguir a un usuario común pide @usuario: se elige y vuelve al perfil.
+      else if (result.needsUsername) router.push(`/usuario?next=${encodeURIComponent(path)}`)
       else setError(result.message)
     })
   }
@@ -75,12 +77,14 @@ export function ProfileMore({
   }
 
   const actions: SheetAction[] = [
-    { label: "Compartir perfil", onSelect: () => void share() },
+    { label: "Compartir perfil", icon: Share08Icon, text: "Con el link a gridd.app.", onSelect: () => void share() },
     ...(isMe
       ? []
       : [
           {
             label: "Reportar usuario",
+            icon: Flag02Icon,
+            text: "Si se hace pasar por otro, publica spam o acosa.",
             style: "destructive" as const,
             onSelect: () =>
               signedIn

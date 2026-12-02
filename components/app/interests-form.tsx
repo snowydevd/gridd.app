@@ -25,7 +25,7 @@ export function InterestsForm({ initial }: { initial: string[] }) {
     startSaving(async () => {
       setError(null)
       const result = await setInterests({ interests: selected })
-      if (result.ok) router.push("/perfil")
+      if (result.ok) router.push("/ajustes")
       else if (result.reason === "auth") router.push("/ingresar?next=/perfil/intereses")
       else setError(result.message)
     })

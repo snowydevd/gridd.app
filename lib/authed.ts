@@ -8,7 +8,7 @@ import { actionToken } from "@/lib/session"
 export type ActionResult<T = null> =
   | { ok: true; value: T }
   | { ok: false; reason: "auth" }
-  | { ok: false; reason: "error"; message: string }
+  | { ok: false; reason: "error"; message: string; needsUsername?: true }
 
 /**
  * Corre `fn` con el token de la sesión (renovándolo si hace falta). El token se lee acá, nunca llega
@@ -26,9 +26,9 @@ export async function withSession<T>(
   } catch (error) {
     if (error instanceof ConvexCallError) {
       if (error.data?.code === "UNAUTHENTICATED") return { ok: false, reason: "auth" }
-      // En la web no se elige el @usuario: se hace desde la app.
+      // Seguir, comentar o subir piden @usuario: el cliente manda a elegirlo (`/usuario`) y vuelve.
       if (error.data?.code === "USERNAME_REQUIRED") {
-        return { ok: false, reason: "error", message: "Elegí tu @usuario en la app de Gridd para seguir a otras personas." }
+        return { ok: false, reason: "error", message: "Primero elegí tu @usuario.", needsUsername: true }
       }
       // Los errores de `fail()` (mobile/convex/lib/errors.ts) traen el mensaje en español.
       if (error.data?.message) return { ok: false, reason: "error", message: error.data.message }

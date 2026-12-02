@@ -33,7 +33,7 @@ export function ProfileIdentity({ name, email, image, hasAvatar, verified }: Pro
   /** Sin sesión, a ingresar; con error, el mensaje. */
   const handle = (result: ActionResult<unknown>) => {
     if (result.ok) return true
-    if (result.reason === "auth") router.push("/ingresar?next=/perfil")
+    if (result.reason === "auth") router.push("/ingresar?next=/ajustes")
     else setError(result.message)
     return false
   }

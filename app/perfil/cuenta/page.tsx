@@ -28,7 +28,7 @@ export default async function CuentaPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <ScreenHeader title="Cuenta" fallback="/perfil" />
+      <ScreenHeader title="Cuenta" fallback="/ajustes" />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
         <div className="flex flex-col items-center gap-1">
           <div className="flex items-center gap-1.5">
