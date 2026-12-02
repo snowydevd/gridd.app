@@ -109,6 +109,8 @@ export type Viewer = {
   searchRadius: SearchRadius
   /** Categorías que le gustan, para ordenar "Para vos" en Inicio. */
   interests: string[]
+  /** @usuario; `null` en cuentas de antes del feed (lo eligen al seguir, comentar o subir). */
+  username: string | null
 }
 
 /** Publisher o admin: puede publicar eventos (`requirePublisher` en mobile/convex/lib/auth.ts). */
@@ -260,33 +262,92 @@ export const getProfileByHandle = cache(async (handle: string, token?: string) =
   }
 })
 
-/** Una foto del feed (`PhotoView`, mobile/convex/lib/photoView.ts), con lo que usa la web. */
-export type FeedPhoto = {
+/** Una foto del feed (`PhotoView`, mobile/convex/lib/photoView.ts). */
+export type PhotoView = {
   _id: string
   createdAt: number
+  status: "pending" | "approved" | "hidden"
   imageUrl: string | null
   width: number
   height: number
   caption: string | null
   likeCount: number
   commentCount: number
+  likedByMe: boolean
+  isMine: boolean
+  /** Sólo para el dueño; `null` para los demás. */
+  shareConsent: boolean | null
+  author: { _id: string; name: string | null; username: string | null; image: string | null }
   event: { _id: string; slug: string; title: string }
 }
 
-/** Las últimas fotos aprobadas de un usuario (la primera página de `photos.byUser`). */
-export async function getUserPhotos(userId: string, token?: string): Promise<FeedPhoto[]> {
+/** Un comentario (`comments.list`). `canDelete`: es tuyo o la foto es tuya. */
+export type CommentView = {
+  _id: string
+  createdAt: number
+  text: string
+  author: { _id: string; name: string | null; username: string | null; image: string | null }
+  canDelete: boolean
+}
+
+/** Una página de una consulta paginada de Convex. `cursor: null` = no hay más. */
+export type PageOf<T> = { items: T[]; cursor: string | null }
+
+/** Corre una consulta paginada y la devuelve como `PageOf` (con `null` si terminó). */
+export async function paged<T>(path: string, args: Record<string, unknown>, cursor: string | null, numItems: number, token?: string): Promise<PageOf<T>> {
+  const result = await query<Page<T>>(path, { ...args, paginationOpts: { numItems, cursor } }, token)
+  return { items: result.page, cursor: result.isDone ? null : result.continueCursor }
+}
+
+const EMPTY_PAGE = { items: [], cursor: null }
+
+/** Una consulta que, si Convex la rechaza (id inválido, foto borrada), da el valor `fallback`. */
+async function orElse<T>(fallback: T, run: () => Promise<T>): Promise<T> {
   try {
-    const result = await query<{ page: FeedPhoto[] }>(
-      "photos:byUser",
-      { userId, paginationOpts: { numItems: 30, cursor: null } },
-      token
-    )
-    return result.page
+    return await run()
   } catch (error) {
-    if (error instanceof ConvexCallError) return []
+    if (error instanceof ConvexCallError) return fallback
     throw error
   }
 }
+
+/** Fotos que vienen en cada página del feed y de las grillas. */
+export const FEED_PAGE = 10
+export const GRID_PAGE = 30
+
+/** El feed: fotos aprobadas, de la más nueva a la más vieja (`photos.feed`). */
+export const getFeed = (cursor: string | null, token?: string) =>
+  orElse<PageOf<PhotoView>>(EMPTY_PAGE, () => paged("photos:feed", {}, cursor, FEED_PAGE, token))
+
+/** Las últimas fotos, para el adelanto de Inicio (`photos.latest`). */
+export const getLatestPhotos = (token?: string) => orElse<PhotoView[]>([], () => query("photos:latest", {}, token))
+
+/** Una foto (`photos.get`): aprobada, o pendiente si es tuya. `null` si no existe. */
+export const getPhoto = cache((photoId: string, token?: string) =>
+  orElse<PhotoView | null>(null, () => query("photos:get", { photoId }, token))
+)
+
+/** Fotos aprobadas de un usuario (`photos.byUser`); la tuya incluye las que están en revisión. */
+export const getUserPhotos = (userId: string, cursor: string | null, token?: string) =>
+  orElse<PageOf<PhotoView>>(EMPTY_PAGE, () => paged("photos:byUser", { userId }, cursor, GRID_PAGE, token))
+
+/** Fotos de un evento (`photos.byEvent`). */
+export const getEventPhotos = (eventId: string, cursor: string | null, token?: string) =>
+  orElse<PageOf<PhotoView>>(EMPTY_PAGE, () => paged("photos:byEvent", { eventId }, cursor, 9, token))
+
+/** Comentarios de una foto, del más viejo al más nuevo (`comments.list`). */
+export const getComments = (photoId: string, cursor: string | null, token?: string) =>
+  orElse<PageOf<CommentView>>(EMPTY_PAGE, () => paged("comments:list", { photoId }, cursor, 50, token))
+
+/** Si las subidas de fotos están abiertas (`photos.uploadsEnabled`, la variable PHOTO_UPLOADS_ENABLED). */
+export const getUploadsEnabled = cache(() => orElse(false, () => query<boolean>("photos:uploadsEnabled", {})))
+
+/** Eventos a los que estás anotado que hoy aceptan fotos (`photos.uploadableEvents`). */
+export const getUploadableEvents = (token: string) => orElse<GriddEvent[]>([], () => query("photos:uploadableEvents", {}, token))
+
+/** La forma de mostrar a alguien: "@ana.gti", o el nombre si todavía no eligió @usuario. */
+export const displayName = (person: { name: string | null; username: string | null }) =>
+  person.username ? `@${person.username}` : (person.name ?? "Usuario")
 
 /** Lo que va en gridd.app/u/<handle>: el @usuario o, si no tiene, el id. */
 export const profileHandle = (profile: { _id: string; username: string | null }) => profile.username ?? profile._id

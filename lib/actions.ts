@@ -108,20 +108,23 @@ export async function toggleFollow(input: { organizerId: string }): Promise<Acti
 
 const REASONS = new Set(["spam", "fake", "offensive", "other"])
 
-/** Reporta un evento (`reports.submit`) o a un usuario (`reports.submitUser`). */
-export async function submitReport(input: {
-  target: "event" | "user"
-  id: string
-  reason: string
-  note?: string
-}): Promise<ActionResult> {
-  if (!isId(input?.id) || !REASONS.has(input.reason) || (input.target !== "event" && input.target !== "user")) {
-    return invalid("Elegí un motivo.")
-  }
+export type ReportTarget = "event" | "user" | "photo" | "comment"
+
+/** Qué mutation y qué argumento reporta cada cosa (mobile/convex/reports.ts). */
+const REPORT_MUTATIONS: Record<ReportTarget, { path: string; arg: string }> = {
+  event: { path: "reports:submit", arg: "eventId" },
+  user: { path: "reports:submitUser", arg: "userId" },
+  photo: { path: "reports:submitPhoto", arg: "photoId" },
+  comment: { path: "reports:submitComment", arg: "commentId" },
+}
+
+/** Reporta un evento, un usuario, una foto o un comentario. */
+export async function submitReport(input: { target: ReportTarget; id: string; reason: string; note?: string }): Promise<ActionResult> {
+  const target = Object.hasOwn(REPORT_MUTATIONS, input?.target) ? REPORT_MUTATIONS[input.target] : undefined
+  if (!target || !isId(input.id) || !REASONS.has(input.reason)) return invalid("Elegí un motivo.")
   const note = typeof input.note === "string" && input.note.trim() ? input.note.trim().slice(0, 500) : undefined
   return withSession("reportar", "No pudimos enviar el reporte. " + RETRY, async (token) => {
-    if (input.target === "user") await mutation("reports:submitUser", { userId: input.id, reason: input.reason, note }, token)
-    else await mutation("reports:submit", { eventId: input.id, reason: input.reason, note }, token)
+    await mutation(target.path, { [target.arg]: input.id, reason: input.reason, note }, token)
     return null
   })
 }

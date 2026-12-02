@@ -10,6 +10,7 @@ import {
   Cancel01Icon,
   Edit02Icon,
   Flag02Icon,
+  Image01Icon,
   MoreHorizontalIcon,
   Navigation03Icon,
   Share08Icon,
@@ -130,15 +131,25 @@ export function EventTopBar({ event, signedIn, isOrganizer, isOpen }: Pick<Props
     calendar: {
       title: "Agregar al calendario",
       actions: [
-        { label: "Calendario del teléfono", onSelect: () => void window.open(`/e/${event.slug}/calendario`, "_self") },
-        { label: "Google Calendar", style: "ghost", onSelect: () => window.open(googleCalendar, "_blank", "noopener") },
+        {
+          label: "Calendario del teléfono",
+          icon: Calendar03Icon,
+          text: "Baja el evento para tu app de calendario.",
+          onSelect: () => void window.open(`/e/${event.slug}/calendario`, "_self"),
+        },
+        {
+          label: "Google Calendar",
+          icon: Calendar03Icon,
+          text: "Lo abre en Google Calendar para guardarlo.",
+          onSelect: () => window.open(googleCalendar, "_blank", "noopener"),
+        },
       ],
     },
     share: {
       title: "Compartir",
       actions: [
-        { label: "Compartir link", onSelect: () => void shareLink() },
-        { label: "Imagen para historia", style: "ghost", onSelect: () => void shareStory() },
+        { label: "Compartir link", icon: Share08Icon, text: "Mandá el evento por WhatsApp o donde quieras.", onSelect: () => void shareLink() },
+        { label: "Imagen para historia", icon: Image01Icon, text: "Una imagen lista para subir a tus historias.", onSelect: () => void shareStory() },
       ],
     },
     more: {
@@ -146,6 +157,8 @@ export function EventTopBar({ event, signedIn, isOrganizer, isOpen }: Pick<Props
       actions: [
         {
           label: "Reportar evento",
+          icon: Flag02Icon,
+          text: "Si es falso, peligroso o no cumple las normas.",
           style: "destructive",
           // Un invitado primero tiene que iniciar sesión.
           onSelect: () =>

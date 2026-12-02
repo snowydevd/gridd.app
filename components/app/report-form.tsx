@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
 import { buttonClass, chipClass, text } from "@/components/app/ui"
-import { submitReport } from "@/lib/actions"
+import { submitReport, type ReportTarget } from "@/lib/actions"
 import { cn } from "@/lib/utils"
 
 /** Motivos según qué se reporta, en el orden de la app (mobile/src/services/reports.ts). */
@@ -21,18 +21,49 @@ const REASONS = {
     { value: "offensive", label: "Es ofensivo o acosa" },
     { value: "other", label: "Otro motivo" },
   ],
+  photo: [
+    { value: "offensive", label: "Es ofensiva" },
+    { value: "spam", label: "Es spam o publicidad" },
+    { value: "fake", label: "No es suya" },
+    { value: "other", label: "No es de autos u otro motivo" },
+  ],
+  comment: [
+    { value: "offensive", label: "Es ofensivo o acosa" },
+    { value: "spam", label: "Es spam o publicidad" },
+    { value: "fake", label: "Se hace pasar por otro" },
+    { value: "other", label: "Otro motivo" },
+  ],
 } as const
+
+/** De qué se trata cuando no hay título, y a quién no se le avisa (mobile/src/app/report.tsx). */
+const WHAT: Record<ReportTarget, string> = {
+  event: "¿Qué pasa con este evento?",
+  user: "¿Qué pasa con este usuario?",
+  photo: "¿Qué pasa con esta foto?",
+  comment: "¿Qué pasa con este comentario?",
+}
+const ANONYMOUS: Record<ReportTarget, string> = {
+  event: "El reporte es anónimo para el organizador.",
+  user: "No le avisamos que lo reportaste.",
+  photo: "No le avisamos a quien la subió.",
+  comment: "No le avisamos a quien lo escribió.",
+}
+const THANKS: Record<ReportTarget, string> = {
+  event: "Vamos a revisar el evento. Si no cumple las reglas, lo sacamos.",
+  user: "Vamos a revisar a este usuario. Si no cumple las reglas, tomamos medidas.",
+  photo: "Vamos a revisar la foto. Si no cumple las reglas, la sacamos.",
+  comment: "Vamos a revisar el comentario. Si no cumple las reglas, lo sacamos.",
+}
 
 const MAX_NOTE = 500
 
-export function ReportForm({ target, title, back }: { target: { kind: "event" | "user"; id: string }; title?: string; back: string }) {
+export function ReportForm({ target, title, back }: { target: { kind: ReportTarget; id: string }; title?: string; back: string }) {
   const router = useRouter()
   const [reason, setReason] = useState<string | null>(null)
   const [note, setNote] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [sending, startSending] = useTransition()
-  const user = target.kind === "user"
 
   const send = () => {
     if (!reason) return
@@ -50,9 +81,7 @@ export function ReportForm({ target, title, back }: { target: { kind: "event" | 
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className={text.title}>Gracias por avisar</p>
         <p className={cn(text.body, "text-muted-foreground")}>
-          {user
-            ? "Vamos a revisar a este usuario. Si no cumple las reglas, tomamos medidas."
-            : "Vamos a revisar el evento. Si no cumple las reglas, lo sacamos."}
+          {THANKS[target.kind]}
         </p>
         <button type="button" onClick={() => router.push(back)} className={buttonClass("secondary", "mt-4 self-stretch")}>
           Volver
@@ -65,8 +94,7 @@ export function ReportForm({ target, title, back }: { target: { kind: "event" | 
     <>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4">
         <p className={cn(text.body, "text-muted-foreground")}>
-          {title ? `¿Qué pasa con "${title}"?` : user ? "¿Qué pasa con este usuario?" : "¿Qué pasa con este evento?"}{" "}
-          {user ? "No le avisamos que lo reportaste." : "El reporte es anónimo para el organizador."}
+          {title ? `¿Qué pasa con "${title}"?` : WHAT[target.kind]} {ANONYMOUS[target.kind]}
         </p>
         <div className="flex flex-wrap gap-2">
           {REASONS[target.kind].map((r) => (
