@@ -2,8 +2,19 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["APPLE_TEAM_ID.app.gridd"],
-        "components": [{ "/": "/e/*", "comment": "Eventos compartidos desde la app" }]
+        "appIDs": [
+          "APPLE_TEAM_ID.app.gridd"
+        ],
+        "components": [
+          {
+            "/": "/e/*",
+            "comment": "Eventos compartidos desde la app"
+          },
+          {
+            "/": "/u/*",
+            "comment": "Perfiles compartidos desde la app"
+          }
+        ]
       }
     ]
   }

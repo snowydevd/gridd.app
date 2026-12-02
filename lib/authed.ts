@@ -26,6 +26,10 @@ export async function withSession<T>(
   } catch (error) {
     if (error instanceof ConvexCallError) {
       if (error.data?.code === "UNAUTHENTICATED") return { ok: false, reason: "auth" }
+      // En la web no se elige el @usuario: se hace desde la app.
+      if (error.data?.code === "USERNAME_REQUIRED") {
+        return { ok: false, reason: "error", message: "Elegí tu @usuario en la app de Gridd para seguir a otras personas." }
+      }
       // Los errores de `fail()` (mobile/convex/lib/errors.ts) traen el mensaje en español.
       if (error.data?.message) return { ok: false, reason: "error", message: error.data.message }
     }

@@ -231,31 +231,65 @@ export type Attendee = {
 export const attendeeCar = (car: NonNullable<Attendee["car"]>) =>
   [car.make, car.model, car.version, car.year].filter(Boolean).join(" ")
 
-/** Perfil público de un organizador (`organizers.get`). */
-export type OrganizerProfile = {
+/** Perfil público de cualquier usuario (`profiles.getByHandle`, mobile/convex/profiles.ts). */
+export type UserProfile = {
   _id: string
   name: string | null
+  username: string | null
   image: string | null
-  verified: boolean
   followerCount: number
+  followingCount: number
   isFollowing: boolean
-  upcoming: GriddEvent[]
-  past: GriddEvent[]
+  isMe: boolean
+  isOrganizer: boolean
+  /** Sólo si organiza: sus eventos publicados. */
+  events: { upcoming: GriddEvent[]; past: GriddEvent[] } | null
+  cars: { _id: string; type: "car" | "motorcycle"; make: string; model: string; version: string | null; year: number | null; isModified: boolean }[]
 }
 
 /**
- * Perfil público de un organizador, o `null`. Convex sólo lo da si sigue siendo organizador (un
- * usuario común, o uno al que le sacaron el permiso, no tiene perfil público). Un id con forma
- * inválida es lo mismo que uno que no existe.
+ * Perfil público por el `handle` de los links (gridd.app/u/<handle>): el @usuario o, para quien no
+ * tiene, el id. `null` si no existe.
  */
-export const getOrganizer = cache(async (id: string, token?: string) => {
+export const getProfileByHandle = cache(async (handle: string, token?: string) => {
   try {
-    return await query<OrganizerProfile | null>("organizers:get", { userId: id }, token)
+    return await query<UserProfile | null>("profiles:getByHandle", { handle }, token)
   } catch (error) {
     if (error instanceof ConvexCallError) return null
     throw error
   }
 })
+
+/** Una foto del feed (`PhotoView`, mobile/convex/lib/photoView.ts), con lo que usa la web. */
+export type FeedPhoto = {
+  _id: string
+  createdAt: number
+  imageUrl: string | null
+  width: number
+  height: number
+  caption: string | null
+  likeCount: number
+  commentCount: number
+  event: { _id: string; slug: string; title: string }
+}
+
+/** Las últimas fotos aprobadas de un usuario (la primera página de `photos.byUser`). */
+export async function getUserPhotos(userId: string, token?: string): Promise<FeedPhoto[]> {
+  try {
+    const result = await query<{ page: FeedPhoto[] }>(
+      "photos:byUser",
+      { userId, paginationOpts: { numItems: 30, cursor: null } },
+      token
+    )
+    return result.page
+  } catch (error) {
+    if (error instanceof ConvexCallError) return []
+    throw error
+  }
+}
+
+/** Lo que va en gridd.app/u/<handle>: el @usuario o, si no tiene, el id. */
+export const profileHandle = (profile: { _id: string; username: string | null }) => profile.username ?? profile._id
 
 /** Las mismas etiquetas que la app (mobile/src/services/events.ts). */
 export const KIND_LABELS: Record<string, string> = {
