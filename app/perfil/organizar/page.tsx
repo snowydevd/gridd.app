@@ -25,7 +25,7 @@ export default async function OrganizarPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <ScreenHeader title="Organizar" fallback="/perfil" />
+      <ScreenHeader title="Organizar" fallback="/ajustes" />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
 
         {request?.status === "pending" ? (

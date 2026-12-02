@@ -18,11 +18,14 @@ export function HomeFeed({
   going,
   now,
   interests,
+  photos,
 }: {
   events: GriddEvent[]
   going: GriddEvent[]
   now: number
   interests: string[]
+  /** "Fotos de la comunidad": va entre "Para vos" y "Vas a ir", como en la app. */
+  photos?: React.ReactNode
 }) {
   const [featured, ...rest] = events
   const liked = (e: GriddEvent) => (interests.includes(e.kind) ? 0 : 1)
@@ -42,6 +45,8 @@ export function HomeFeed({
           />
         </section>
       )}
+
+      {photos}
 
       {going.length > 0 && (
         <section className="mt-8">

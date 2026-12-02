@@ -349,6 +349,11 @@ export const getUploadableEvents = (token: string) => orElse<GriddEvent[]>([], (
 export const displayName = (person: { name: string | null; username: string | null }) =>
   person.username ? `@${person.username}` : (person.name ?? "Usuario")
 
+/** Perfil público por id (`profiles.get`): el de la pestaña Perfil. */
+export const getProfile = cache((userId: string, token?: string) =>
+  orElse<UserProfile | null>(null, () => query("profiles:get", { userId }, token))
+)
+
 /** Lo que va en gridd.app/u/<handle>: el @usuario o, si no tiene, el id. */
 export const profileHandle = (profile: { _id: string; username: string | null }) => profile.username ?? profile._id
 

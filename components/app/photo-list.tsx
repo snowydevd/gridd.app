@@ -75,7 +75,7 @@ export function PhotoGrid({ first, from }: { first: PageOf<PhotoView>; from: { s
           >
             {photo.imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo.imageUrl} alt={photo.caption ?? `Foto en ${photo.event.title}`} loading="lazy" className="size-full object-cover" />
+              <img src={photo.imageUrl} alt={photo.caption ?? `Foto en ${photo.event.title}`} loading="lazy" className="size-full object-cover text-transparent" />
             )}
             {photo.status === "pending" && (
               <span className={cn(text.caption, "absolute top-1.5 left-1.5 rounded-[6px] bg-background px-1.5 py-0.5")}>Revisando…</span>

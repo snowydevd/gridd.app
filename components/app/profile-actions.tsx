@@ -26,6 +26,8 @@ export function FollowButton({ id, path, following, signedIn }: { id: string; pa
       if (result.ok) return
       setValue(value)
       if (result.reason === "auth") router.push(`/ingresar?next=${encodeURIComponent(path)}`)
+      // Seguir a un usuario común pide @usuario: se elige y vuelve al perfil.
+      else if (result.needsUsername) router.push(`/usuario?next=${encodeURIComponent(path)}`)
       else setError(result.message)
     })
   }

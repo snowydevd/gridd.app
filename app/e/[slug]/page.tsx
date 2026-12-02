@@ -6,6 +6,7 @@ import {
   ArrowRight01Icon,
   Calendar03Icon,
   HandHeartIcon,
+  Image01Icon,
   Location01Icon,
   Ticket01Icon,
   UserGroupIcon,
@@ -13,11 +14,13 @@ import {
 import type { IconSvgElement } from "@hugeicons/react"
 
 import { EventActionBar, EventPlaceMap, EventTopBar } from "@/components/app/event-detail"
-import { Card, Fade, Icon, Tag, text } from "@/components/app/ui"
+import { buttonClass, Card, Fade, Icon, Tag, text } from "@/components/app/ui"
 import { EventRow } from "@/components/app/event-cards"
 import {
   getEvent,
   getEventAs,
+  getEventPhotos,
+  getUploadsEnabled,
   getViewer,
   KIND_LABELS,
   listUpcomingEvents,
@@ -29,6 +32,8 @@ import {
 import { DEFAULT_COVER, whenLabel } from "@/lib/event-format"
 import { requestTime } from "@/lib/event-time"
 import { aspectOf, clampAspect } from "@/lib/flyer-layout"
+import { PhotoGrid } from "@/components/app/photo-list"
+import { uploadWindowOpen } from "@/lib/photo-rules"
 import { pageToken } from "@/lib/session"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -110,6 +115,9 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
   // Se renderiza en cada request: la hora del server es la del pedido.
   const now = requestTime()
   const { day, hours, ended, isToday } = when(event, now)
+  const [eventPhotos, uploadsEnabled] = await Promise.all([getEventPhotos(event._id, null, token), getUploadsEnabled()])
+  // Las fotos se suben desde el día del evento (hora de Uruguay) hasta 7 días después (photoRules.ts).
+  const canUpload = uploadsEnabled && uploadWindowOpen(event, now)
   const cancelled = event.status === "cancelled"
   const isOpen = event.status === "published" && !ended
   const isOrganizer = !!viewer && event.organizer?._id === viewer._id
@@ -243,6 +251,32 @@ export default async function EventPage({ params }: PageProps<"/e/[slug]">) {
               <span className={text.heading}>{organizerName}</span>
             </span>
           </div>
+        )}
+
+        {(eventPhotos.items.length > 0 || canUpload) && (
+          <section aria-labelledby="fotos" className="mt-6 flex flex-col gap-3 border-t border-border pt-4">
+            <h2 id="fotos" className={text.heading}>
+              Fotos
+            </h2>
+            {eventPhotos.items.length > 0 && (
+              <div className="-mx-4">
+                <PhotoGrid first={eventPhotos} from={{ source: "event", id: event._id }} />
+              </div>
+            )}
+            {canUpload && (
+              <Link
+                href={
+                  !signedIn
+                    ? `/ingresar?next=${encodeURIComponent(`/e/${slug}`)}`
+                    : `/foto/nueva?${new URLSearchParams({ evento: event._id, titulo: event.title })}`
+                }
+                className={buttonClass("secondary")}
+              >
+                <Icon icon={Image01Icon} className="size-[18px]" />
+                Subir foto
+              </Link>
+            )}
+          </section>
         )}
 
         {upcoming.length > 0 && (

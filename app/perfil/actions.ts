@@ -13,7 +13,7 @@ export async function updateName(input: { name: string }): Promise<ActionResult>
   const result = await withSession("perfil:nombre", RETRY, (token) =>
     mutation<null>("users:updateProfile", { name: input.name }, token)
   )
-  if (result.ok) revalidatePath("/perfil")
+  if (result.ok) revalidatePath("/", "layout")
   return result
 }
 
@@ -30,7 +30,7 @@ export async function setAvatar(input: { storageId: string }): Promise<ActionRes
   const result = await withSession("perfil:foto", "No pudimos guardar la foto. " + RETRY, (token) =>
     mutation<null>("users:setAvatar", { storageId: input.storageId }, token)
   )
-  if (result.ok) revalidatePath("/perfil")
+  if (result.ok) revalidatePath("/", "layout")
   return result
 }
 
@@ -38,7 +38,7 @@ export async function removeAvatar(): Promise<ActionResult> {
   const result = await withSession("perfil:quitar-foto", RETRY, (token) =>
     mutation<null>("users:removeAvatar", {}, token)
   )
-  if (result.ok) revalidatePath("/perfil")
+  if (result.ok) revalidatePath("/", "layout")
   return result
 }
 

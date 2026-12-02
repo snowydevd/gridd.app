@@ -157,7 +157,7 @@ export function PhotoPost({
             alt={photo.caption ?? `Foto de ${author} en ${photo.event.title}`}
             loading="lazy"
             style={{ aspectRatio: clampPhotoAspect(photo.width, photo.height) }}
-            className="block w-full object-cover"
+            className="block w-full object-cover text-transparent"
           />
         )}
         {photo.status === "pending" && (
@@ -203,4 +203,10 @@ export function PhotoPost({
       <NoticeDialog open={notice !== null} title={notice?.title ?? ""} message={notice?.message ?? ""} onClose={() => setNotice(null)} />
     </article>
   )
+}
+
+/** El post en su propia pantalla (`/foto/<id>`): si el dueño lo borra, vuelve al feed. */
+export function PhotoPostPage({ photo, signedIn }: { photo: PhotoView; signedIn: boolean }) {
+  const router = useRouter()
+  return <PhotoPost photo={photo} signedIn={signedIn} onRemoved={() => router.replace("/feed")} />
 }
